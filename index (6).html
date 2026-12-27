@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#000">
+<title>Секретное сообщение</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#000;color:#eee}
+body{min-height:100vh;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;overflow-x:hidden}
+.screen{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:28px 18px;max-width:850px;margin:auto}
+#intro{gap:26px;position:relative}
+.boot{font-size:clamp(14px,3.2vw,19px);line-height:1.8}
+.system{
+  color:#d84b78;
+  text-shadow:0 0 12px #d52b61;
+  position:relative;
+  display:inline-block;
+  animation:glitchText 2.8s infinite;
+}
+.system::before,.system::after{
+  content:attr(data-text);
+  position:absolute;
+  top:0;left:0;width:100%;height:100%;
+  background:#000;
+  overflow:hidden;
+  pointer-events:none;
+}
+.system::before{
+  left:2px;
+  text-shadow:-2px 0 #00fff2;
+  clip-path:inset(0 0 60% 0);
+  animation:glitchSliceA 2.2s infinite linear alternate-reverse;
+}
+.system::after{
+  left:-2px;
+  text-shadow:2px 0 #ff0055;
+  clip-path:inset(55% 0 0 0);
+  animation:glitchSliceB 2.6s infinite linear alternate-reverse;
+}
+.ready{color:#eee}.ready b{color:#54e58b;text-shadow:0 0 8px rgba(84,229,139,.6)}
+.prompt{font:italic clamp(16px,4vw,22px)/1.5 Georgia,serif;margin-top:14px}
+.open-btn{
+  align-self:flex-start;
+  border:2px solid #ed416c;
+  background:#a90032;
+  color:#fff;
+  padding:16px 20px;
+  min-height:62px;
+  font:700 clamp(12.5px,3.2vw,16.5px) ui-monospace,monospace;
+  letter-spacing:1.1px;
+  cursor:pointer;
+  box-shadow:0 0 18px #a9003244;
+  animation:glitchBtn 4s infinite;
+}
+.hint{color:#aaa;font-size:clamp(12px,3vw,13px);margin-top:-10px}
+
+.ch{
+  display:inline-block;
+  opacity:0;
+  transition:opacity .12s ease;
+}
+.ch.on{opacity:1}
+.ch.glitch{
+  color:#00fff2;
+  text-shadow:2px 0 #ff0055,-2px 0 #00fff2;
+  transform:translateY(-2px) skewX(-12deg);
+}
+
+.glitch-burst{
+  animation:screenGlitch .45s steps(2,end) both;
+}
+@keyframes glitchText{
+  0%,86%,100%{transform:translate(0)}
+  88%{transform:translate(-2px,1px)}
+  91%{transform:translate(2px,-1px)}
+  94%{transform:translate(-1px,0)}
+}
+@keyframes glitchSliceA{
+  0%,80%,100%{clip-path:inset(0 0 95% 0);transform:translate(0)}
+  83%{clip-path:inset(10% 0 65% 0);transform:translate(-3px,-1px)}
+  87%{clip-path:inset(35% 0 40% 0);transform:translate(3px,1px)}
+  92%{clip-path:inset(5% 0 80% 0);transform:translate(-2px,0)}
+}
+@keyframes glitchSliceB{
+  0%,78%,100%{clip-path:inset(95% 0 0 0);transform:translate(0)}
+  82%{clip-path:inset(55% 0 20% 0);transform:translate(3px,1px)}
+  88%{clip-path:inset(70% 0 5% 0);transform:translate(-3px,-1px)}
+  94%{clip-path:inset(45% 0 35% 0);transform:translate(2px,0)}
+}
+@keyframes glitchBtn{
+  0%,90%,100%{transform:translate(0);box-shadow:0 0 18px #a9003244}
+  92%{transform:translate(-2px,0);box-shadow:3px 0 14px rgba(0,255,242,.65),-3px 0 14px rgba(255,0,85,.75)}
+  95%{transform:translate(2px,0);box-shadow:-3px 0 14px rgba(0,255,242,.65),3px 0 14px rgba(255,0,85,.75)}
+}
+@keyframes screenGlitch{
+  0%{filter:none;transform:translate(0)}
+  20%{filter:hue-rotate(90deg) contrast(1.6);transform:translate(-6px,3px)}
+  40%{filter:invert(1) contrast(1.4);transform:translate(6px,-3px)}
+  60%{filter:hue-rotate(-90deg) saturate(2);transform:translate(-4px,-2px)}
+  80%{filter:contrast(1.8);transform:translate(4px,2px)}
+  100%{filter:none;transform:translate(0)}
+}
+
+#heartScreen{display:none;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px 10px;position:relative}
+.heart-stage{width:100%;max-width:760px;display:flex;align-items:center;justify-content:center}
+.heart{width:100%;display:flex;flex-direction:column;align-items:center;gap:clamp(4px,1vw,8px);padding:10px 0}
+.heart-row{
+  height:clamp(13px,2.5vw,19px);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  white-space:nowrap;
+  line-height:1;
+  overflow:hidden;
+  flex:0 0 auto;
+}
+.word{
+  display:inline-block;
+  flex:0 0 auto;
+  font-family:Arial,Helvetica,sans-serif;
+  font-size:clamp(8px,1.75vw,13px);
+  font-weight:700;
+  letter-spacing:-.2px;
+  color:#ff7eb6;
+  text-shadow:0 0 6px rgba(255,120,180,.45);
+  opacity:0;
+  transform:translateY(5px) scale(.96);
+  filter:brightness(.5);
+  animation:fadeUp 2.2s ease forwards;
+  margin:0 1px;
+}
+.word:nth-child(7n+1){color:#ff9ec7}
+.word:nth-child(7n+2){color:#ff6fa8}
+.word:nth-child(7n+3){color:#f0508f}
+.word:nth-child(7n+4){color:#ff85c0}
+.word:nth-child(7n+5){color:#e83e86}
+.word:nth-child(7n+6){color:#ffb3d9}
+.word:nth-child(7n+7){color:#ff5c9c}
+.final-note{
+  opacity:0;
+  transform:translateY(12px);
+  transition:opacity 1.2s ease,transform 1.2s ease;
+  font:italic clamp(18px,4.5vw,28px)/1.4 Georgia,serif;
+  color:#ff9ec7;
+  text-align:center;
+  text-shadow:0 0 14px rgba(255,110,175,.55);
+  padding:0 12px;
+}
+.final-note.show{
+  opacity:1;
+  transform:translateY(0);
+}
+.sound-bar{
+  position:fixed;
+  top:14px;
+  right:14px;
+  z-index:20;
+  display:none;
+  flex-direction:column;
+  align-items:flex-end;
+  gap:6px;
+}
+.sound-toggle{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  border:1.5px solid #ed416c;
+  background:rgba(20,0,10,.88);
+  color:#ffb3d9;
+  padding:8px 12px;
+  border-radius:999px;
+  font:700 12px/1 ui-monospace,monospace;
+  cursor:pointer;
+  box-shadow:0 0 14px rgba(237,65,108,.35);
+}
+.sound-toggle.muted{
+  opacity:.85;
+  border-color:#777;
+  color:#ccc;
+}
+.audio-status{
+  max-width:260px;
+  padding:6px 10px;
+  border-radius:10px;
+  background:rgba(35,5,18,.92);
+  border:1px solid rgba(255,126,182,.45);
+  color:#ffd1e6;
+  font-size:11px;
+  line-height:1.35;
+  text-align:right;
+}
+.audio-status.hidden{display:none}
+@keyframes fadeUp{
+ 0%{opacity:0;transform:translateY(5px) scale(.96);filter:brightness(.5)}
+ 100%{opacity:1;transform:translateY(0) scale(1);filter:brightness(1)}
+}
+@media(max-width:430px){
+ .screen{padding-left:14px;padding-right:14px}
+ .boot{font-size:clamp(13px,3.4vw,16px)}
+ .prompt{font-size:clamp(15px,4vw,19px)}
+ .open-btn{font-size:clamp(12px,3.2vw,14.5px);padding:15px 18px}
+ .heart{gap:4px}
+ .heart-row{height:clamp(12px,2.7vw,16px)}
+ .word{font-size:clamp(7px,1.85vw,9px);letter-spacing:-.3px;margin:0 .5px}
+}
+</style>
+</head>
+<body>
+<audio id="bgMusic" src="music.mp3" preload="auto" loop playsinline></audio>
+<div class="sound-bar" id="soundBar">
+  <button class="sound-toggle" id="soundToggle" type="button" aria-label="Переключить звук">🔊 ЗВУК</button>
+  <div class="audio-status hidden" id="audioStatus"></div>
+</div>
+<main id="intro" class="screen">
+  <div class="boot">
+    <div class="system" data-text="[system] Initializing heart.PROTOCOL_v2.0..."></div>
+    <div class="ready" data-text="[status] READY"></div>
+  </div>
+  <div class="prompt" data-text="> Секретное сообщение для любимости, открой его"></div>
+  <button class="open-btn" id="open"><span style="font-size:20px;margin-right:12px">♙</span><span class="btn-label" data-text="СЕКРЕТНОЕ СООБЩЕНИЕ"></span></button>
+  <div class="hint" data-text="(или просто нажми в любом месте)"></div>
+</main>
+<main id="heartScreen" class="screen">
+ <div class="heart-stage"><div class="heart" id="heart"></div></div>
+ <div class="final-note" id="finalNote">я тя люблю роднулька💗</div>
+</main>
+<script>
+const phrases=[
+ "Ich liebe dich","Ti amo","Σ’ αγαπώ","Te amo","愛してる","Aku cinta kamu",
+ "Anh yêu em","Ik hou van jou","사랑해","Seni seviyorum","Jag älskar dig",
+ "मैं तुमसे प्यार करता हूँ","Я тебя люблю","Eu te amo","Je t’aime",
+ "Kocham cię","I love you","Люблю тебя","Я тебя люблю","Te quiero"
+];
+
+const outline=[];
+for(let i=0;i<=3000;i++){
+ const t=2*Math.PI*i/3000;
+ const x=16*Math.pow(Math.sin(t),3);
+ const y=13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t);
+ outline.push({x,y:-y});
+}
+
+const heart=document.getElementById('heart');
+const finalNote=document.getElementById('finalNote');
+const bgMusic=document.getElementById('bgMusic');
+const soundBar=document.getElementById('soundBar');
+const soundToggle=document.getElementById('soundToggle');
+const audioStatus=document.getElementById('audioStatus');
+const finalText='я тя люблю роднулька💗';
+const glitchChars='█▓▒░#@$%&*!?/\<>=+~^01#%&*';
+const rowCount=24;
+let sequence=0;
+let fadeTimer=null;
+let synthTimer=null;
+let audioCtx=null;
+let usingSynthFallback=false;
+let mp3Failed=false;
+let lastErrorMessage='';
+
+function showStatus(msg){
+ lastErrorMessage=msg;
+ audioStatus.textContent=msg;
+ audioStatus.classList.remove('hidden');
+}
+
+function hideStatus(){
+ audioStatus.textContent='';
+ audioStatus.classList.add('hidden');
+}
+
+function syncSoundButton(){
+ if(usingSynthFallback){
+  const active=Boolean(synthTimer);
+  soundToggle.textContent=active ? '🔊 МЕЛОДИЯ' : '🔇 ВЫКЛ';
+  soundToggle.classList.toggle('muted', !active);
+  return;
+ }
+ const isMuted=!bgMusic || bgMusic.muted || bgMusic.paused;
+ soundToggle.textContent=isMuted ? '🔇 ВЫКЛ' : '🔊 ЗВУК';
+ soundToggle.classList.toggle('muted', isMuted);
+}
+
+function startSynthFallback(reasonText){
+ const AudioContextClass=window.AudioContext || window.webkitAudioContext;
+ if(!AudioContextClass){
+  showStatus(reasonText || 'Ошибка загрузки music.mp3 (WebAudio недоступен)');
+  syncSoundButton();
+  return false;
+ }
+ if(!audioCtx){
+  audioCtx=new AudioContextClass();
+ }
+ if(audioCtx.state==='suspended'){
+  audioCtx.resume().catch(()=>{});
+ }
+ stopSynthFallback();
+ usingSynthFallback=true;
+ const notes=[261.63, 329.63, 392.00, 493.88, 392.00, 329.63];
+ let step=0;
+ const playNote=()=>{
+  if(!audioCtx || !usingSynthFallback)return;
+  const now=audioCtx.currentTime;
+  const osc=audioCtx.createOscillator();
+  const gain=audioCtx.createGain();
+  osc.type='sine';
+  osc.frequency.setValueAtTime(notes[step%notes.length], now);
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.exponentialRampToValueAtTime(0.05, now+0.08);
+  gain.gain.exponentialRampToValueAtTime(0.0008, now+0.85);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(now);
+  osc.stop(now+0.9);
+  step++;
+ };
+ playNote();
+ synthTimer=setInterval(playNote, 720);
+ showStatus(reasonText || 'music.mp3 не найден — играет встроенная мелодия');
+ syncSoundButton();
+ return true;
+}
+
+function stopSynthFallback(){
+ if(synthTimer){
+  clearInterval(synthTimer);
+  synthTimer=null;
+ }
+ usingSynthFallback=false;
+}
+
+function describeMediaError(err){
+ if(!err)return 'Не удалось загрузить music.mp3';
+ if(err.code===4)return 'music.mp3 не найден (404) или формат не поддерживается';
+ if(err.code===2)return 'Сбой сети при загрузке music.mp3';
+ if(err.code===3)return 'Ошибка декодирования music.mp3';
+ return 'Ошибка загрузки music.mp3 (код '+err.code+')';
+}
+
+function startMusicWithFade(){
+ if(!bgMusic){
+  startSynthFallback('Тег аудио отсутствует — включена мелодия');
+  return;
+ }
+ if(mp3Failed){
+  startSynthFallback(lastErrorMessage+' — включена мелодия');
+  return;
+ }
+ stopSynthFallback();
+ bgMusic.muted=false;
+ bgMusic.volume=0;
+ bgMusic.play().then(()=>{
+  hideStatus();
+  syncSoundButton();
+  if(fadeTimer)clearInterval(fadeTimer);
+  let v=0;
+  fadeTimer=setInterval(()=>{
+   v=Math.min(0.85, v+0.05);
+   bgMusic.volume=v;
+   if(v>=0.85){clearInterval(fadeTimer);fadeTimer=null;}
+  },120);
+ }).catch(err=>{
+  const msg=describeMediaError(bgMusic.error) || (err && err.message) || 'Автозапуск заблокирован';
+  startSynthFallback(msg+' — включена мелодия');
+ });
+}
+
+if(bgMusic){
+ bgMusic.addEventListener('error',()=>{
+  mp3Failed=true;
+  lastErrorMessage=describeMediaError(bgMusic.error);
+  if(soundBar.style.display==='flex' && !usingSynthFallback){
+   startSynthFallback(lastErrorMessage+' — включена мелодия');
+  }
+ });
+}
+
+soundToggle.addEventListener('click',e=>{
+ e.stopPropagation();
+ if(usingSynthFallback){
+  if(synthTimer){
+   stopSynthFallback();
+   showStatus(lastErrorMessage || 'Мелодия на паузе');
+   syncSoundButton();
+  }else{
+   startSynthFallback(lastErrorMessage || 'Встроенная мелодия');
+  }
+  return;
+ }
+ if(!bgMusic){
+  startSynthFallback('Встроенная мелодия');
+  return;
+ }
+ if(mp3Failed){
+  startSynthFallback(lastErrorMessage+' — включена мелодия');
+  return;
+ }
+ if(bgMusic.paused){
+  startMusicWithFade();
+ }else{
+  bgMusic.muted=!bgMusic.muted;
+  syncSoundButton();
+ }
+});
+
+function glitchRevealElement(el, options={}){
+ const text=el.dataset.text || el.textContent;
+ const startDelay=options.startDelay || 0;
+ const stepDelay=options.stepDelay || 38;
+ const cycles=options.cycles || 3;
+ const cycleInterval=options.cycleInterval || 42;
+ const boldLastWord=options.boldLastWord || false;
+
+ el.innerHTML='';
+ const chars=[...text];
+ const spans=chars.map((ch, idx)=>{
+  const span=document.createElement('span');
+  span.className='ch';
+  span.dataset.orig=ch;
+  if(boldLastWord && idx>=chars.length-5){
+   const b=document.createElement('b');
+   b.textContent=ch;
+   span.appendChild(b);
+  }else{
+   span.textContent=ch===' '?'\u00A0':ch;
+  }
+  el.appendChild(span);
+  return span;
+ });
+
+ spans.forEach((span, i)=>{
+  const orig=span.dataset.orig;
+  const target=span.querySelector('b') || span;
+  const t0=startDelay + i*stepDelay;
+  if(orig===' '){
+   setTimeout(()=>span.classList.add('on'), t0);
+   return;
+  }
+  for(let c=0;c<cycles;c++){
+   setTimeout(()=>{
+    span.classList.add('on','glitch');
+    target.textContent=glitchChars[Math.floor(Math.random()*glitchChars.length)];
+   }, t0 + c*cycleInterval);
+  }
+  setTimeout(()=>{
+   target.textContent=orig;
+   span.classList.remove('glitch');
+   span.classList.add('on');
+  }, t0 + cycles*cycleInterval + 35);
+ });
+}
+
+function playIntroGlitch(){
+ glitchRevealElement(document.querySelector('.system'), {startDelay:0, stepDelay:22, cycles:3, cycleInterval:35});
+ glitchRevealElement(document.querySelector('.ready'), {startDelay:550, stepDelay:35, cycles:3, cycleInterval:38, boldLastWord:true});
+ glitchRevealElement(document.querySelector('.prompt'), {startDelay:950, stepDelay:28, cycles:3, cycleInterval:38});
+ glitchRevealElement(document.querySelector('.btn-label'), {startDelay:1500, stepDelay:32, cycles:3, cycleInterval:38});
+ glitchRevealElement(document.querySelector('.hint'), {startDelay:1950, stepDelay:24, cycles:2, cycleInterval:35});
+}
+
+function prepareFinalNote(){
+ finalNote.innerHTML='';
+ finalNote.classList.remove('show');
+ finalNote.dataset.text=finalText;
+}
+
+function playGlitchFinalNote(){
+ finalNote.classList.add('show');
+ glitchRevealElement(finalNote, {startDelay:0, stepDelay:75, cycles:4, cycleInterval:55});
+}
+
+const rowsData=[];
+const yTop=-17.2, yBottom=13.0;
+
+for(let r=0;r<rowCount;r++){
+ const y=yTop+(yBottom-yTop)*r/(rowCount-1);
+ const xs=[];
+ for(let i=0;i<outline.length-1;i++){
+  const a=outline[i],b=outline[i+1];
+  if((a.y<=y&&b.y>y)||(b.y<=y&&a.y>y)){
+   const f=(y-a.y)/(b.y-a.y);
+   xs.push(a.x+f*(b.x-a.x));
+  }
+ }
+ if(xs.length<2)continue;
+ xs.sort((a,b)=>a-b);
+ rowsData.push({r, y, leftOuter:xs[0], rightOuter:xs[xs.length-1]});
+}
+
+const totalRows=rowsData.length;
+function bottomIndex(idx){ return totalRows-1-idx; }
+
+function makeWord(){
+ const el=document.createElement('span');
+ el.className='word';
+ el.textContent=phrases[sequence++%phrases.length];
+ return el;
+}
+
+function notchFraction(idx){
+ const steps=[0.12,0.10,0.08,0.06,0.04];
+ return idx<steps.length ? steps[idx] : 0;
+}
+
+function outerWidth(row){
+ return ((row.rightOuter-row.leftOuter)/32)*100;
+}
+
+function buildContour(){
+ heart.innerHTML='';
+ sequence=0;
+
+ rowsData.forEach((row,idx)=>{
+  const el=document.createElement('div');
+  el.className='heart-row';
+  const wPct=outerWidth(row);
+  el.style.width=(wPct*0.94)+'%';
+
+  const bIdx=bottomIndex(idx);
+  const delayBase=bIdx*.16;
+
+  const nf=notchFraction(idx);
+  const totalW=wPct;
+
+  if(nf>0.01){
+   const sideW=(totalW*(1-2*nf))/2;
+   const sideWords=Math.max(1,Math.round(sideW*0.11));
+
+   const leftGroup=document.createElement('span');
+   leftGroup.style.display='flex';
+   leftGroup.style.gap='2px';
+   leftGroup.style.flex='0 0 auto';
+   for(let j=0;j<sideWords;j++){
+    const w=makeWord();
+    w.style.animationDelay=(delayBase+j*.05)+'s';
+    leftGroup.appendChild(w);
+   }
+
+   const gap=document.createElement('span');
+   gap.style.flex='0 0 auto';
+   gap.style.width=(nf*2*100)+'%';
+
+   const rightGroup=document.createElement('span');
+   rightGroup.style.display='flex';
+   rightGroup.style.gap='2px';
+   rightGroup.style.flex='0 0 auto';
+   for(let j=0;j<sideWords;j++){
+    const w=makeWord();
+    w.style.animationDelay=(delayBase+j*.05+.12)+'s';
+    rightGroup.appendChild(w);
+   }
+
+   el.style.justifyContent='center';
+   el.appendChild(leftGroup);
+   el.appendChild(gap);
+   el.appendChild(rightGroup);
+  }else{
+   const leftW=makeWord();
+   leftW.style.animationDelay=delayBase+'s';
+   const rightW=makeWord();
+   rightW.style.animationDelay=(delayBase+.16)+'s';
+   el.appendChild(leftW);
+   const gap=document.createElement('span');
+   gap.style.flex='1 1 auto';
+   el.appendChild(gap);
+   el.appendChild(rightW);
+  }
+  heart.appendChild(el);
+ });
+}
+
+function fillInside(){
+ rowsData.forEach((row,idx)=>{
+  const el=heart.children[idx];
+  if(!el)return;
+
+  const bIdx=bottomIndex(idx);
+  const delayBase=bIdx*.14;
+
+  const totalW=outerWidth(row);
+  const nf=notchFraction(idx);
+  const maxWords=Math.max(1,Math.min(8,Math.round(totalW*0.11)));
+
+  if(nf>0.01){
+   const groups=el.querySelectorAll('span[style*="display: flex"]');
+   if(groups.length<2)return;
+   const leftGroup=groups[0], rightGroup=groups[1];
+   const sideW=(totalW*(1-2*nf))/2;
+   const sideWords=Math.max(1,Math.round(sideW*0.11));
+   const insideCount=Math.max(0,maxWords-sideWords*2);
+   for(let j=0;j<insideCount;j++){
+    const w=makeWord();
+    w.style.animationDelay=(delayBase+j*.07)+'s';
+    (j%2===0?leftGroup:rightGroup).appendChild(w);
+   }
+  }else{
+   const insideCount=Math.max(0,maxWords-2);
+   if(insideCount<=0)return;
+   const last=el.lastElementChild;
+   const gap=el.children[1];
+   for(let j=0;j<insideCount;j++){
+    const w=makeWord();
+    w.style.animationDelay=(delayBase+j*.11)+'s';
+    el.insertBefore(w,last);
+   }
+   if(gap && gap.style.flex==='1 1 auto'){
+    gap.style.flex='0 0 auto';
+    gap.style.width='0';
+   }
+   el.style.justifyContent='space-between';
+  }
+ });
+}
+
+let opened=false;
+function reveal(){
+ if(opened)return;opened=true;
+ startMusicWithFade();
+ const intro=document.getElementById('intro');
+ intro.classList.add('glitch-burst');
+ prepareFinalNote();
+ setTimeout(()=>{
+  intro.style.display='none';
+  document.getElementById('heartScreen').style.display='flex';
+  soundBar.style.display='flex';
+  syncSoundButton();
+  buildContour();
+  setTimeout(()=>{ fillInside(); },5000);
+  setTimeout(()=>{ playGlitchFinalNote(); },7800);
+ },420);
+}
+
+document.getElementById('open').addEventListener('click',e=>{e.stopPropagation();reveal()});
+document.getElementById('intro').addEventListener('click',reveal);
+playIntroGlitch();
+</script>
+</body>
+</html>
